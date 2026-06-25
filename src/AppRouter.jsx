@@ -1,5 +1,6 @@
 import React, { Suspense, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { Routes, Route, useSearchParams } from "react-router-dom";
 import App from "./App.jsx";
 import AuthenticationStep from "./components/AuthenticationStep.tsx";
 import MeetingNotificationOverlay from "./components/MeetingNotificationOverlay.tsx";
@@ -14,26 +15,7 @@ const ControlPanel = React.lazy(() => import("./components/ControlPanel.tsx"));
 const OnboardingFlow = React.lazy(() => import("./components/OnboardingFlow.tsx"));
 const AgentOverlay = React.lazy(() => import("./components/AgentOverlay.tsx"));
 
-export default function AppRouter() {
-  useTheme();
-  const params = window.location.search;
-
-  if (params.includes("meeting-notification=true")) {
-    return <MeetingNotificationOverlay />;
-  }
-
-  if (params.includes("update-notification=true")) {
-    return <UpdateNotificationOverlay />;
-  }
-
-  if (params.includes("transcription-preview=true")) {
-    return <TranscriptionPreviewOverlay />;
-  }
-
-  return <MainApp />;
-}
-
-function MainApp() {
+function MainApp({ isAgentPanel, isControlPanel }) {
   const { isSignedIn, isGracePeriodOnly, isLoaded: authLoaded } = useAuth();
 
   const [showOnboarding, setShowOnboarding] = useState(false);
@@ -41,10 +23,6 @@ function MainApp() {
   const [isLoading, setIsLoading] = useState(true);
   const [postOnboardingSettingsSection, setPostOnboardingSettingsSection] = useState(undefined);
 
-  const isAgentPanel = window.location.search.includes("agent=true");
-  const isControlPanel =
-    !isAgentPanel &&
-    (window.location.pathname.includes("control") || window.location.search.includes("panel=true"));
   const isDictationPanel = !isControlPanel && !isAgentPanel;
 
   useEffect(() => {
@@ -164,6 +142,68 @@ function MainApp() {
     </Suspense>
   ) : (
     <App />
+  );
+}
+
+export default function AppRouter() {
+  useTheme();
+  const [searchParams] = useSearchParams();
+
+  const isMeeting = searchParams.get("meeting-notification") === "true";
+  const isUpdate = searchParams.get("update-notification") === "true";
+  const isPreview = searchParams.get("transcription-preview") === "true";
+  const isAgent = searchParams.get("agent") === "true";
+  const isPanel = searchParams.get("panel") === "true";
+
+  if (isMeeting) {
+    return <MeetingNotificationOverlay />;
+  }
+
+  if (isUpdate) {
+    return <UpdateNotificationOverlay />;
+  }
+
+  if (isPreview) {
+    return <TranscriptionPreviewOverlay />;
+  }
+
+  return (
+    <div>
+      <DisconnectButton />
+      <Routes>
+        <Route path="/" element={<App />} />
+        <Route path="/dictation" element={<App />} />
+        <Route
+          path="/panel/*"
+          element={<MainApp isControlPanel={true} isAgentPanel={false} />}
+        />
+        <Route
+          path="/agent"
+          element={<MainApp isAgentPanel={true} isControlPanel={false} />}
+        />
+        <Route
+          path="/*"
+          element={<MainApp isControlPanel={false} isAgentPanel={false} />}
+        />
+      </Routes>
+    </div>
+  );
+}
+
+function DisconnectButton() {
+  return (
+    <div className="fixed top-0 right-0 z-50 p-2">
+      <button
+        onClick={() => {
+          sessionStorage.removeItem("openwhispr_token");
+          window.location.href = "/";
+        }}
+        className="text-[11px] px-2 py-1 rounded bg-muted hover:bg-muted/80 text-muted-foreground transition-colors"
+        title="Disconnect and return to token page"
+      >
+        Disconnect
+      </button>
+    </div>
   );
 }
 

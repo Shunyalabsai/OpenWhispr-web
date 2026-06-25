@@ -45,7 +45,7 @@ export default defineConfig(({ mode }) => {
         },
       },
     ],
-    base: "./", // Use relative paths for file:// protocol in Electron
+    base: "/", // HTTP serving (not file://)
     envDir, // Load .env from project root
     resolve: {
       alias: {
@@ -56,43 +56,20 @@ export default defineConfig(({ mode }) => {
       port: devServerPort,
       strictPort: true,
       host: "127.0.0.1",
+      proxy: {
+        "/api": {
+          target: env.VITE_API_PROXY_TARGET || "http://127.0.0.1:3456",
+          changeOrigin: true,
+        },
+        "/ws": {
+          target: env.VITE_API_PROXY_TARGET || "ws://127.0.0.1:3456",
+          ws: true,
+        },
+      },
     },
     build: {
       outDir: "dist",
       assetsDir: "assets",
-      rolldownOptions: {
-        external: [
-          "electron",
-          "fs",
-          "path",
-          "child_process",
-          "https",
-          "http",
-          "crypto",
-          "os",
-          "stream",
-          "util",
-          "zlib",
-          "tar",
-          "unzipper",
-          "@aws-sdk/client-s3",
-        ],
-        output: {
-          manualChunks(id) {
-            if (
-              id.includes("@radix-ui/react-dialog") ||
-              id.includes("@radix-ui/react-dropdown-menu") ||
-              id.includes("@radix-ui/react-select") ||
-              id.includes("@radix-ui/react-tabs")
-            ) {
-              return "vendor-radix";
-            }
-            if (id.includes("lucide-react")) {
-              return "vendor-icons";
-            }
-          },
-        },
-      },
     },
   };
 });

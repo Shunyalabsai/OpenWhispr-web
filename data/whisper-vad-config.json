@@ -1,0 +1,6 @@
+{
+  "threshold": 0.7,
+  "min_speech_duration_ms": 250,
+  "min_silence_duration_ms": 100,
+  "speech_pad_ms": 30
+}

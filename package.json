@@ -8,6 +8,10 @@
     "node": ">=24"
   },
   "scripts": {
+    "browser": "npm run build:renderer && node backend/src/server.js",
+    "browser:dev": "concurrently -k -r \"npm:browser:dev:server\" \"npm:browser:dev:vite\"",
+    "browser:dev:server": "node --watch backend/src/server.js",
+    "browser:dev:vite": "cd src && vite",
     "compile:globe": "node scripts/build-globe-listener.js",
     "compile:fast-paste": "node scripts/build-macos-fast-paste.js",
     "compile:winkeys": "node scripts/build-windows-key-listener.js",
@@ -158,6 +162,7 @@
     "react-dom": "^19.1.0",
     "react-i18next": "^17.0.2",
     "react-markdown": "^10.1.0",
+    "react-router-dom": "^7.18.0",
     "shadcn-ui": "^0.9.5",
     "tailwind-merge": "^3.3.1",
     "tar": "^7.5.16",
